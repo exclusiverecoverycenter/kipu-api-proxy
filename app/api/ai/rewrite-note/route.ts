@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
           {
             role: "user",
             content:
-              "Rewrite this clinical note to be professional, clear, medical-necessity focused, payer-review friendly, and audit-ready. Do not invent facts. Do not add symptoms, services, or risk statements that are not supported. Keep the same clinical meaning.\n\nScore info:\n" +
+              "Rewrite this clinical note to be professional, clear, medically necessary, payer-review friendly, and audit-ready. Do not invent facts. Do not add symptoms, services, risk statements, diagnoses, or interventions that are not supported. Keep the same clinical meaning.\n\nScore info:\n" +
               JSON.stringify(score || {}) +
               "\n\nForm data:\n" +
               JSON.stringify(form || {}) +
@@ -66,9 +66,7 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(
-      {
-        note: data.content?.[0]?.text || "",
-      },
+      { note: data.content?.[0]?.text || "" },
       { headers: corsHeaders }
     );
   } catch (error) {
