@@ -1,81 +1,42 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
-};
-
-export async function OPTIONS() {
-  return new NextResponse(null, {
-    status: 204,
-    headers: corsHeaders,
-  });
-}
-
-export async function POST(req: NextRequest) {
+export async function GET(req: Request) {
   try {
-    const { note, form, score } = await req.json();
+    const { searchParams } = new URL(req.url);
+    const client = searchParams.get("client");
 
-    if (!process.env.ANTHROPIC_API_KEY) {
-      return NextResponse.json(
-        { error: "Missing ANTHROPIC_API_KEY" },
-        { status: 500, headers: corsHeaders }
-      );
+    if (!client) {
+      return NextResponse.json({ error: "Missing client" }, { status: 400 });
     }
 
-    if (!note) {
-      return NextResponse.json(
-        { error: "Missing note text" },
-        { status: 400, headers: corsHeaders }
-      );
-    }
+    const base = process.env.KIPU_API_BASE_URL!;
+    const path = process.env.KIPU_CHART_PATH_TEMPLATE!.replace("{client}", client);
 
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
+    const url = `${base}${path}`;
+
+    const response = await fetch(url, {
+      method: "GET",
       headers: {
+        "Accept": "application/json",
         "Content-Type": "application/json",
-        "x-api-key": process.env.ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
+
+        // ✅ YOUR REAL AUTH
+        "X-Access-Id": process.env.KIPU_ACCESS_ID!,
+        "X-Security-Key": process.env.KIPU_SECURITY_KEY!,
       },
-      body: JSON.stringify({
-        model: "claude-3-5-haiku-latest",
-        max_tokens: 1800,
-        messages: [
-          {
-            role: "user",
-            content:
-              "Rewrite this clinical note to be professional, clear, medically necessary, payer-review friendly, and audit-ready. Do not invent facts. Do not add symptoms, services, risk statements, diagnoses, or interventions that are not supported. Keep the same clinical meaning.\n\nScore info:\n" +
-              JSON.stringify(score || {}) +
-              "\n\nForm data:\n" +
-              JSON.stringify(form || {}) +
-              "\n\nNote:\n" +
-              note,
-          },
-        ],
-      }),
     });
 
-    const data = await response.json();
+    const text = await response.text();
 
-    if (!response.ok) {
-      return NextResponse.json(
-        { error: "Claude API failed", detail: data },
-        { status: response.status, headers: corsHeaders }
-      );
-    }
+    return new NextResponse(text, {
+      status: response.status,
+      headers: { "Content-Type": "application/json" },
+    });
 
+  } catch (err: any) {
     return NextResponse.json(
-      { note: data.content?.[0]?.text || "" },
-      { headers: corsHeaders }
-    );
-  } catch (error) {
-    return NextResponse.json(
-      {
-        error: "AI rewrite failed",
-        detail: error instanceof Error ? error.message : "Unknown error",
-      },
-      { status: 500, headers: corsHeaders }
+      { error: "Proxy failed", detail: err.message },
+      { status: 500 }
     );
   }
 }
