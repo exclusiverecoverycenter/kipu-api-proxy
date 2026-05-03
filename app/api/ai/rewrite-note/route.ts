@@ -1,41 +1,37 @@
 import { NextResponse } from "next/server";
 
-export async function GET(req: Request) {
+export async function POST(req: Request) {
   try {
-    const { searchParams } = new URL(req.url);
-    const client = searchParams.get("client");
+    const { note } = await req.json();
 
-    if (!client) {
-      return NextResponse.json({ error: "Missing client" }, { status: 400 });
-    }
-
-    const base = process.env.KIPU_API_BASE_URL!;
-    const path = process.env.KIPU_CHART_PATH_TEMPLATE!.replace("{client}", client);
-
-    const url = `${base}${path}`;
-
-    const response = await fetch(url, {
-      method: "GET",
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
       headers: {
-        "Accept": "application/json",
-        "Content-Type": "application/json",
-
-        // ✅ YOUR REAL AUTH
-        "X-Access-Id": process.env.KIPU_ACCESS_ID!,
-        "X-Security-Key": process.env.KIPU_SECURITY_KEY!,
+        "x-api-key": process.env.CLAUDE_API_KEY!,
+        "anthropic-version": "2023-06-01",
+        "content-type": "application/json",
       },
+      body: JSON.stringify({
+        model: "claude-3-sonnet-20240229",
+        max_tokens: 1000,
+        messages: [
+          {
+            role: "user",
+            content: `Rewrite this clinical note professionally, improve clarity, keep it compliant. Do not add new facts:\n\n${note}`,
+          },
+        ],
+      }),
     });
 
-    const text = await response.text();
+    const data = await response.json();
 
-    return new NextResponse(text, {
-      status: response.status,
-      headers: { "Content-Type": "application/json" },
+    return NextResponse.json({
+      note: data.content?.[0]?.text || "",
     });
 
-  } catch (err: any) {
+  } catch (err) {
     return NextResponse.json(
-      { error: "Proxy failed", detail: err.message },
+      { error: "AI rewrite failed" },
       { status: 500 }
     );
   }
