@@ -119,14 +119,12 @@ function findMatchingEpisode(censusBody: any, client: string) {
 
 function getEpisodeId(episode: any) {
   return (
+    episode?.treatment_episode_id ||
     episode?.episode_id ||
     episode?.id ||
-    episode?.treatment_episode_id ||
-    episode?.casefile_id ||
     ""
   );
 }
-
 export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: corsHeaders });
 }
