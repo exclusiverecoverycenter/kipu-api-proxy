@@ -118,6 +118,15 @@ function findMatchingEpisode(censusBody: any, client: string) {
 }
 
 function getEpisodeId(episode: any) {
+  if (Array.isArray(episode?.treatment_episodes)) {
+    const active = episode.treatment_episodes.find((e: any) => !e.end_time);
+    if (active?.episode_id) return active.episode_id;
+
+    if (episode.treatment_episodes[0]?.episode_id) {
+      return episode.treatment_episodes[0].episode_id;
+    }
+  }
+
   return (
     episode?.treatment_episode_id ||
     episode?.episode_id ||
